@@ -18,6 +18,7 @@ import software.amazon.awssdk.regions.Region
 import software.amazon.awssdk.services.s3.S3Client
 import software.amazon.awssdk.services.s3.model.{Delete, DeleteObjectsRequest, ListObjectsV2Request, ObjectIdentifier, PutObjectRequest, S3Object}
 import software.amazon.awssdk.core.sync.RequestBody
+import cats.syntax.applicative._
 
 import java.net.URI
 import java.nio.file.{Files, Path, Paths}
@@ -170,9 +171,9 @@ object Main extends IOApp {
     youngerThanDayToDelete = s3ToDelete(youngerThanDay.toList, currentTime, 1.days, 4.hours, keepOldestObject = true).map(toObjectIdentifiers).asJavaCollection
     olderThanDayToDelete = s3ToDelete(olderThanDay.toList, currentTime, 30.days, 5.days, keepOldestObject = false).map(toObjectIdentifiers).asJavaCollection
     _ <- Logger[IO].info(s"Deleting ${olderThanDayToDelete.size} S3 backups older than one day: ${olderThanDayToDelete}")
-    _ <- IO.blocking(s3Client.deleteObjects(getDeleteObjectsRequest(backupBucket, olderThanDayToDelete)))
+    _ <- IO.blocking(s3Client.deleteObjects(getDeleteObjectsRequest(backupBucket, olderThanDayToDelete))).whenA(!olderThanDayToDelete.isEmpty)
     _ <- Logger[IO].info(s"Deleting ${youngerThanDayToDelete.size} S3 backups younger than one day: ${youngerThanDayToDelete}")
-    _ <- IO.blocking(s3Client.deleteObjects(getDeleteObjectsRequest(backupBucket, youngerThanDayToDelete)))
+    _ <- IO.blocking(s3Client.deleteObjects(getDeleteObjectsRequest(backupBucket, youngerThanDayToDelete))).whenA(!olderThanDayToDelete.isEmpty)
   } yield ()
 
   private def backup(appEnvironment: AppEnvironment, s3Client: S3Client, transactor: Transactor, backupBucket: String, dataDirectory: URI) = ((for {
