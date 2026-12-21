@@ -138,7 +138,6 @@ object Main extends IOApp {
         val (bucket, entries) = entry
         val sortedEntries = entries.sortBy(_._2)(Ordering.by[Instant, Long](-1 * _.getEpochSecond))
         (bucket, keepOldestObject) match {
-          // At least one backup needs to be 'on track' to progress to the next window, hence double tail
           case (bucket, _) if bucket == 0 => sortedEntries.drop(1).dropRight(1).map(_._1)
           case (bucket, true) if bucket == maxBucket && bucket < bucketCeiling => sortedEntries.drop(1).dropRight(1).map(_._1)
           case (bucket, false) if bucket > bucketCeiling => entries.map(_._1)
@@ -168,7 +167,7 @@ object Main extends IOApp {
     (youngerThanDay, olderThanDay) = s3BackupObjects.partition(_._2.isAfter(currentTime.minus(1, DAYS.toChronoUnit)))
 
     // Backups younger than 1 day: at least one backup needs to be 'on track' to progress to the 30-day window, hence `keepOldestObject` value
-    youngerThanDayToDelete = s3ToDelete(youngerThanDay.toList, currentTime, 1.days, 4.hours, keepOldestObject = true).map(toObjectIdentifiers).asJavaCollection
+    youngerThanDayToDelete = s3ToDelete(youngerThanDay.toList, currentTime, 1.days, 12.hours, keepOldestObject = true).map(toObjectIdentifiers).asJavaCollection
     olderThanDayToDelete = s3ToDelete(olderThanDay.toList, currentTime, 30.days, 5.days, keepOldestObject = false).map(toObjectIdentifiers).asJavaCollection
     _ <- Logger[IO].info(s"Deleting ${olderThanDayToDelete.size} S3 backups older than one day: ${olderThanDayToDelete}")
     _ <- IO.blocking(s3Client.deleteObjects(getDeleteObjectsRequest(backupBucket, olderThanDayToDelete))).whenA(!olderThanDayToDelete.isEmpty)
