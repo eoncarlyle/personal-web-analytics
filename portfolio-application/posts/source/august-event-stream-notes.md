@@ -67,7 +67,7 @@ all of this in mind.
 ## Further Thoughts on 'Kafka in One File'
 
 In the last couple of weeks I've talked through some details about the idea from
-<a href="/post/kakfa-in-one-file">'Kafka in One File'</a> with a few people. The first thing I came to realise when
+<a href="/post/kafka-in-one-file">'Kafka in One File'</a> with a few people. The first thing I came to realise when
 talking with a principal engineer at SPS was that consumer groups wouldn't be necessary for this stream. With the
 producer, event stream, and consumer all on one host, it is more appropriate to push the responsibility of coordinating
 consuming threads to the consuming process; most of what makes consumer group assignments tricky anyway is maintaining
