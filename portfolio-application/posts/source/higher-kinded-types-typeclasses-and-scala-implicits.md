@@ -164,8 +164,16 @@ people.sorted // List(Person(Alice, 25), Person(Bob, 30))
 ```
 
 The `implicit` on the `ord` in `sorted` means that the compiler searches for an
-in-scope `Ordering[Person]` for the assignment of `ord`. 
+in-scope `Ordering[Person]` for the `ord` parameter. I understand the logic
+behind this, but because an implicit value can be defined in a different
+package, adding an import can change program behaviour in a non-obvious way by
+changing which argument is used for implicit parameters.
 
+One of the great benefits of functional programming is that it makes programs
+more legible by stressing immutability. The Cats Effect services my team
+maintains go much further by wrapping non-deterministic 
+
+By convention implicit values should be defined in dedicated packages, but 
 
 
 ```jsx
@@ -193,9 +201,12 @@ function MyApp() {
 }
 ```
 
-[^traits]: These are equivalent to interfaces in most languages
+[^traits]: These are equivalent to interfaces in most languages.
 [^lower-bound]: The `:>` represents a lower type bound. From the [_Tour of
     Scala_](https://docs.scala-lang.org/tour/lower-type-bounds.html): "The term
     `B >: A` expresses that the type parameter B or the abstract type B refer to
     a supertype of type A. In most cases, A will be the type parameter of the
-    class and B will be the type parameter of a method."
+    class and B will be the type parameter of a method." This isn't that
+    important here because `A` and `B` are the same type (`Person`), but these
+    type constraints allow for greater flexibility than a `def sorted[A]:
+    List[A]` would provide.
