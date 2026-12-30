@@ -7,7 +7,6 @@ open System.Xml.Linq
 open Giraffe
 open Giraffe.ViewEngine
 
-open HtmlFormatter
 open MarkdownHandlers
 open Types
 open Views
@@ -17,7 +16,7 @@ let error404Msg = "The page that you are looking for does not exist!"
 let error500Msg = "Internal server error"
 
 let errorViewHandler errorCode body : HttpHandler =
-    let html = errorView "Error Page" body errorCode |> prettyDocument
+    let html = errorView "Error Page" body errorCode
     publicResponseCaching 60 None >=> htmlString html
 
 let headMethodHandler: Handler = setStatusCode 200

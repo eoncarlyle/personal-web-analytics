@@ -2,27 +2,24 @@ module ShikiMarkdig
 
 open System
 open System.IO
-open AngleSharp
-open AngleSharp.Html.Parser
 open Markdig
 open Markdig.Renderers
 open Markdig.Renderers.Html
 open Markdig.Syntax
 open ShikiFSharp.Highlighter
 
-let private htmlParser = HtmlParser()
-
+// Only the opening <pre> tag is rewritten: replacing across the whole block would also
+// touch code that happens to contain the same text.
 let private styleOverride (html: string) =
-    use doc = htmlParser.ParseDocument(html)
+    let openTagEnd = html.IndexOf('>')
 
-    match doc.QuerySelector("pre.shiki") with
-    | null -> html
-    | pre ->
-        pre.SetAttribute(
-            "style",
+    if openTagEnd < 0 then
+        html
+    else
+        html.Substring(0, openTagEnd + 1).Replace(
+            "background-color:#1e1e2e;color:#cdd6f4",
             "background-color:#181825;color:#cdd6f4;padding:1em;border-radius:0.3em;overflow:auto")
-
-        pre.ToHtml()
+        + html.Substring(openTagEnd + 1)
 
 type ShikiCodeBlockRenderer(highlighter: Highlighter) =
     inherit CodeBlockRenderer()

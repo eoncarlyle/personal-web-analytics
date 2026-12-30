@@ -8,7 +8,6 @@ open Markdig
 open Types
 open Yaml
 open Views
-open HtmlFormatter
 
 type private IncludedPostLinks =
     | NoPostLinks
@@ -32,16 +31,13 @@ let private markdownFileHandler
             |> File.ReadAllText
             |> fun markdownContents -> Markdown.ToHtml(markdownContents, markdownPipeline)
 
-        let extraNodes =
+        let extraHtml =
             match includedPostLinks with
-            | NoPostLinks -> []
-            | LimitedPostLinks count ->
-                postsNewestFirst postMarkdownRoot |> postListNodes (Some count)
-            | AllPostLinks ->
-                postsNewestFirst postMarkdownRoot |> postListNodes None
+            | NoPostLinks -> ""
+            | LimitedPostLinks count -> postsNewestFirst postMarkdownRoot |> postListHtml (Some count)
+            | AllPostLinks -> postsNewestFirst postMarkdownRoot |> postListHtml None
 
-        directMarkdownView routePath pageTitle htmlBody extraNodes
-        |> prettyDocument
+        directMarkdownView routePath pageTitle htmlBody extraHtml
 
     if isStatic then
         let html = renderPage ()

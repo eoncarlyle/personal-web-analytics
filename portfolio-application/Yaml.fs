@@ -6,7 +6,7 @@ open Markdig
 open Markdig.Extensions.Yaml
 open Markdig.Syntax
 open System
-open HtmlFormatter
+open HtmlIndent
 open Views
 
 let maybeYamlHeader (markdownPath: MarkdownPath) =
@@ -63,7 +63,7 @@ let rssChannel baseUrl markdownRoot =
                 MarkdownPath.toString pair.Path
                 |> File.ReadAllText
                 |> fun md -> Markdown.ToHtml(md, markdownPipeline)
-                |> prettyFragment
+                |> indentHtml 0
 
             rssItem pair content baseUrl)
         |> Array.toList
