@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="AngleSharp" Version="1.11.4" />
     <PackageReference Include="Giraffe" Version="6.0.0" />
     <PackageReference Include="Markdig" Version="0.37.0" />
   </ItemGroup>
@@ -17,12 +18,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Watch Include="**\*.cshtml" Exclude="bin\**\*" />
-  </ItemGroup>
-
-  <ItemGroup>
     <Compile Include="Shiki.fs" />
     <Compile Include="Types.fs" />
+    <Compile Include="HtmlFormatter.fs" />
     <Compile Include="Views.fs" />
     <Compile Include="Yaml.fs" />
     <Compile Include="MarkdownHandlers.fs" />
@@ -35,9 +33,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Content Include="posts\2026\img.png" />
     <None Include="web.config" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="Views\*.cshtml;WebRoot\**\*">
+    <Content Include="WebRoot\**\*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="themes\*.json">

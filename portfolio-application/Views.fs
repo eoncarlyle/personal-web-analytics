@@ -30,14 +30,8 @@ let private layout (path: string) (pageTitle: string) (content: XmlNode list) =
               [ meta [ _charset "UTF-8" ]
                 link [ _rel "stylesheet"; _href "/css/normalise.css" ]
                 link [ _rel "stylesheet"; _href "/css/index-be57e8fa.css" ]
-                link [ _rel "preconnect"; _href "https://fonts.googleapis.com" ]
-                link
-                    [ _rel "preconnect"
-                      _href "https://fonts.gstatic.com"
-                      _crossorigin "anonymous" ]
-
                 meta [ _name "viewport"; _content "width=device-width, initial-scale=1.0" ]
-                link [ _rel "icon"; _type "image/x-icon"; _href "/images/icon.svg" ]
+                link [ _rel "icon"; _type "image/svg+xml"; _href "/images/icon.svg" ]
                 title [] [ encodedText pageTitle ]
                 meta [ _name "description"; _content <| siteDescription pageTitle ]
                 meta [ attr "property" "og:title"; _content pageTitle ]
@@ -61,7 +55,29 @@ let private layout (path: string) (pageTitle: string) (content: XmlNode list) =
                                   navLink false "/rss" "RSS" ] ]
                       main [ _class "md-content" ] content ] ] ]
 
-let directMarkdownView (path: string) (title: string) (body: string) = layout path title [ rawText body ]
+let postListNodes (maybeLimit: int option) (pairs: PostYamlHeaderPair array) : XmlNode list =
+    let visiblePairs =
+        match maybeLimit with
+        | Some limit -> Array.truncate limit pairs
+        | None -> pairs
+
+    let items =
+        visiblePairs
+        |> Array.map (fun pair ->
+            li
+                []
+                [ encodedText $"{pair.Header.Date}: "
+                  a [ _href $"/post/{markdownFileName pair.Path}" ] [ rawText pair.Header.Title ] ])
+        |> Array.toList
+
+    match maybeLimit with
+    | Some _ ->
+        [ ul [] items
+          nav [ _class "post-list-more" ] [ a [ _href "/posts" ] [ encodedText "All Posts →" ] ] ]
+    | None -> [ ul [] items ]
+
+let directMarkdownView (path: string) (title: string) (body: string) (extraNodes: XmlNode list) =
+    layout path title (rawText body :: extraNodes)
 
 let errorView (title: string) (body: string) (errorCode: int) =
     layout
@@ -74,13 +90,15 @@ let errorView (title: string) (body: string) (errorCode: int) =
                 a [ _href "/" ] [ encodedText "Back to home" ] ] ]
 
 let rssItem (pair: PostYamlHeaderPair) (content: string) (baseUrl: string) =
+    let safeContent = content.Replace("]]>", "]]]]><![CDATA[>")
+
     tag
         "item"
         []
-        [ tag "title" [] [ encodedText pair.Header.Title ]
+        [ tag "title" [] [ encodedText (withoutTags pair.Header.Title) ]
           tag "link" [] [ encodedText $"{baseUrl}/post/{markdownFileName pair.Path}" ]
           tag "pubDate" [] [ encodedText (DateTime.Parse(pair.Header.Date).ToString("R")) ]
-          tag "description" [] [ rawText $"<![CDATA[{content}]]>" ] ]
+          tag "description" [] [ rawText $"<![CDATA[{safeContent}]]>" ] ]
 
 let rssChannelView (title: string) (link: string) (description: string) (items: XmlNode list) =
     tag

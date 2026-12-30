@@ -15,7 +15,7 @@ open MarkdownHandlers
 open Types
 
 let appHandler baseDirectory isStatic =
-    let getMethodHandlers = (markdownRoutes isStatic baseDirectory) @ (nonHtmlRoutes baseDirectory)
+    let getMethodHandlers = (markdownRoutes isStatic baseDirectory) @ (nonHtmlRoutes isStatic baseDirectory)
     
     choose
         [ HEAD >=> route "/" >=> headMethodHandler
@@ -83,13 +83,21 @@ let main args =
     let hostPort = appArgs.HostPort
     let isStatic = appArgs.IsStatic
 
+    let dynamicWebRoot = Path.Combine(Directory.GetCurrentDirectory(), "WebRoot")
+
+    let webRoot =
+        if not isStatic && Directory.Exists dynamicWebRoot then
+            dynamicWebRoot
+        else
+            Path.Combine(AppContext.BaseDirectory, "WebRoot")
+
     let host =
         Host
             .CreateDefaultBuilder(args)
             .ConfigureWebHostDefaults(fun webHostBuilder ->
                 webHostBuilder
                     .UseUrls($"http://{hostAddress}:{hostPort}")
-                    .UseWebRoot(Path.Combine(AppContext.BaseDirectory, "WebRoot"))
+                    .UseWebRoot(webRoot)
                     .Configure(Action<IApplicationBuilder>(configureApp isStatic))
                     .ConfigureServices(configureServices)
                     .ConfigureLogging(configureLogging)

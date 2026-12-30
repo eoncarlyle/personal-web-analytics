@@ -6,6 +6,7 @@ open Markdig
 open Markdig.Extensions.Yaml
 open Markdig.Syntax
 open System
+open HtmlFormatter
 open Views
 
 let maybeYamlHeader (markdownPath: MarkdownPath) =
@@ -49,11 +50,8 @@ let private getPostYamlHeaders markdownRoot : PostYamlHeaderPair array =
     |> Array.choose id
     |> Array.sortBy (fun pair -> DateTime.Parse(pair.Header.Date))
 
-let postLinksFromYamlHeaders markdownRoot =
-    let getHeaderHtml (pair: PostYamlHeaderPair) =
-        $"  <li>{pair.Header.Date}: <a href=\"/post/{markdownFileName pair.Path}\">{pair.Header.Title}</a></li>"
-        
-    getPostYamlHeaders markdownRoot |> Array.map getHeaderHtml |> Array.rev
+let postsNewestFirst markdownRoot : PostYamlHeaderPair array =
+    getPostYamlHeaders markdownRoot |> Array.rev
 
 let rssChannel baseUrl markdownRoot =
     let posts = getPostYamlHeaders markdownRoot
@@ -65,6 +63,7 @@ let rssChannel baseUrl markdownRoot =
                 MarkdownPath.toString pair.Path
                 |> File.ReadAllText
                 |> fun md -> Markdown.ToHtml(md, markdownPipeline)
+                |> prettyFragment
 
             rssItem pair content baseUrl)
         |> Array.toList

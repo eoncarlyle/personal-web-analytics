@@ -5,12 +5,7 @@ open System.IO
 open Microsoft.AspNetCore.Http
 open Giraffe
 open Markdig
-open System.Collections.Generic
 open System.Text.RegularExpressions
-
-type MarkdownViewName =
-    | DirectMarkdown
-    | ErrorMarkdown
 
 type MarkdownPath = private MarkdownPath of string
 
@@ -18,19 +13,9 @@ type Handler = HttpFunc -> HttpContext -> HttpFuncResult
 
 type PostYamlHeader = { Title: string; Date: String }
 
-type ViewData =
-    { PageTitle: String
-      Body: String
-      IsCached: bool
-      ErrorCode: int option }
-
 type PostYamlHeaderPair =
     { Path: MarkdownPath
       Header: PostYamlHeader }
-
-type RazorRenderPair =
-    { ViewName: string
-      ViewData: IDictionary<string, obj> }
 
 module MarkdownPath =
     let create path =

@@ -8,35 +8,7 @@ open Markdig
 open Types
 open Yaml
 open Views
-
-type private Roots =
-    { StaticMarkdownRoot: String
-      PostMarkdownRoot: String }
-
-let viewHandler markdownViewName viewData : HttpHandler =
-    let pageTitle = withoutTags viewData.PageTitle
-    let body = viewData.Body
-    let errorCode = viewData.ErrorCode
-
-    let cacheHandler =
-        if viewData.IsCached then
-            publicResponseCaching 60 None
-        else
-            noResponseCaching
-
-    // Decides which nav link is marked current
-    fun next ctx ->
-        let path = ctx.Request.Path.Value
-
-        let xml =
-            match markdownViewName with
-            | DirectMarkdown -> directMarkdownView path pageTitle body
-            | ErrorMarkdown -> Option.defaultValue 500 errorCode |> errorView pageTitle body
-
-        cacheHandler
-        >=> setHttpHeader "Content-Type" "text/html; charset=utf-8"
-        >=> htmlView xml
-        <|| (next, ctx)
+open HtmlFormatter
 
 type private IncludedPostLinks =
     | NoPostLinks
@@ -44,63 +16,43 @@ type private IncludedPostLinks =
     | LimitedPostLinks of int
 
 let private markdownFileHandler
-    isStatic
-    postMarkdownRoot
-    markdownPath
-    markdownViewName
-    metaPageTitle
-    includedPostLinks
+    (isStatic: bool)
+    (postMarkdownRoot: string)
+    (markdownPath: MarkdownPath)
+    (routePath: string)
+    (metaPageTitle: string)
+    (includedPostLinks: IncludedPostLinks)
     : HttpHandler =
 
-    let postListHtml postMarkdownRoot maybeLimit =
-        let allPostLinks = postLinksFromYamlHeaders postMarkdownRoot
+    let pageTitle = withoutTags metaPageTitle
 
-        let getDomNode additional items =
-            let domNodes =
-                Array.concat [| [| "<ul>" |]; items; [| "</ul>" |]; Option.defaultValue [||] additional |]
-            String.Join("\n", domNodes)
-
-        match maybeLimit with
-        | Some(limit) ->
-            let additional =
-                Some [| $"<nav class=\"post-list-more\"><a href=\"/posts\">All Posts →</a></nav>" |]
-            Array.truncate limit allPostLinks |> getDomNode additional
-        | _ -> getDomNode None allPostLinks
-
-    let getHtmlContents () =
-        let htmlContentsFromFile =
+    let renderPage () =
+        let htmlBody =
             MarkdownPath.toString markdownPath
             |> File.ReadAllText
             |> fun markdownContents -> Markdown.ToHtml(markdownContents, markdownPipeline)
-            |> _.Replace("&#8617", "&#8617&#65038")
-            |> _.Replace("<em>", "<i>")
-            |> _.Replace("</em>", "</i>")
 
-        match includedPostLinks with
-        | NoPostLinks -> htmlContentsFromFile
-        | LimitedPostLinks(count) ->
-            [ htmlContentsFromFile; postListHtml postMarkdownRoot <| Some count ]
-            |> String.concat "\n"
-        | AllPostLinks ->
-            [ htmlContentsFromFile; postListHtml postMarkdownRoot None ]
-            |> String.concat "\n"
+        let extraNodes =
+            match includedPostLinks with
+            | NoPostLinks -> []
+            | LimitedPostLinks count ->
+                postsNewestFirst postMarkdownRoot |> postListNodes (Some count)
+            | AllPostLinks ->
+                postsNewestFirst postMarkdownRoot |> postListNodes None
 
-    let viewData body =
-        { PageTitle = metaPageTitle
-          Body = body
-          IsCached = isStatic
-          ErrorCode = None }
+        directMarkdownView routePath pageTitle htmlBody extraNodes
+        |> prettyDocument
 
     if isStatic then
-        getHtmlContents () |> viewData |> viewHandler markdownViewName
+        let html = renderPage ()
+        publicResponseCaching 60 None >=> htmlString html
     else
-        warbler (fun _ -> getHtmlContents () |> viewData |> viewHandler markdownViewName)
+        noResponseCaching >=> warbler (fun _ -> htmlString (renderPage ()))
 
 let getPostMarkdownRoot baseDirectory =
     Path.Combine(baseDirectory, "posts", "source")
 
 let markdownRoutes isStatic (baseDirectory: String) : HttpHandler list =
-
     let postMarkdownRoot = getPostMarkdownRoot baseDirectory
 
     let markdownPaths =
@@ -108,24 +60,24 @@ let markdownRoutes isStatic (baseDirectory: String) : HttpHandler list =
         |> Array.map getMarkdownPaths
         |> Array.concat
 
-    let markdownRouteHandler isStatic postMarkdownRoot markdownPath : HttpHandler =
-        //Note: providing dependencies via functions works better due to partial application here
-        let render =
-            markdownFileHandler isStatic postMarkdownRoot markdownPath DirectMarkdown
+    let markdownRouteHandler markdownPath : HttpHandler =
+        let routeAndRender routePath title includedLinks =
+            route routePath
+            >=> markdownFileHandler isStatic postMarkdownRoot markdownPath routePath title includedLinks
 
         match MarkdownPath.toString markdownPath |> Path.GetFileName with
-        | "landing.md" -> route "/" >=> render personalWebsiteLabel (LimitedPostLinks 7)
-        | "posts.md" -> route "/posts" >=> render "Iain Schmitt's Blog Posts" AllPostLinks
-        | "uses.md" -> route "/uses" >=> render "Iain Schmitt's Uses Page" NoPostLinks
-        | "resume.md" -> route "/resume" >=> render "Iain Schmitt's Resume" NoPostLinks
+        | "landing.md" -> routeAndRender "/" personalWebsiteLabel (LimitedPostLinks 7)
+        | "posts.md" -> routeAndRender "/posts" "Iain Schmitt's Blog Posts" AllPostLinks
+        | "uses.md" -> routeAndRender "/uses" "Iain Schmitt's Uses Page" NoPostLinks
+        | "resume.md" -> routeAndRender "/resume" "Iain Schmitt's Resume" NoPostLinks
         | _ ->
-            route $"/post/{markdownFileName markdownPath}"
-            >=> render
-                    (maybeYamlHeader markdownPath
-                     |> Option.map _.Title
-                     |> Option.defaultValue personalWebsiteLabel)
-                    NoPostLinks
+            let postTitle =
+                maybeYamlHeader markdownPath
+                |> Option.map _.Title
+                |> Option.defaultValue personalWebsiteLabel
+
+            routeAndRender $"/post/{markdownFileName markdownPath}" postTitle NoPostLinks
 
     markdownPaths
-    |> Array.map (markdownRouteHandler isStatic postMarkdownRoot)
+    |> Array.map markdownRouteHandler
     |> Array.toList

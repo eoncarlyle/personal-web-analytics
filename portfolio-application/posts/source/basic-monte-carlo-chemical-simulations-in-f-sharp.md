@@ -52,10 +52,10 @@ To carry out a simulation with multiple molecules we need a model for
 how they interact with one another. A simple model is the Lennard-Jones
 potential:
 
-<figure> <img src="/images/lennard-jones-equation.svg" alt="Equation of the
-Lennard-Jones Potential, V_LJ(r) = 4ε[(σ/r)^12−(σ/r)^6]" style="max-width: 40%;"
-/> <figcaption class="caption"> Lennard-Jones Intermolecular Potential
-</figcaption> </figure>
+<figure>
+  <img src="/images/lennard-jones-equation.svg" alt="Equation of the Lennard-Jones Potential, V_LJ(r) = 4ε[(σ/r)^12−(σ/r)^6]" style="max-width: 40%;">
+  <figcaption class="caption">Lennard-Jones Intermolecular Potential</figcaption>
+</figure>
 
 In the equation above, _r_ is the distance between molecules, while _ε_ and _σ_
 are constants that are fitted from experimental data. For argon gas _ε_ is
@@ -67,9 +67,10 @@ positive energy. While the Lennard-Jones potential is an approximation, it is a
 reliable for argon near room temperature and pressure making it an
 appropriate choice for the simulation.
 
-<figure> <img src="/images/lennard-jones-potential.svg" alt="Plot of the
-Lennard-Jones potential" style="max-width: 75%;" /> <figcaption class="caption">
-Plot of the Lennard-Jones Potential </figcaption> </figure>
+<figure>
+  <img src="/images/lennard-jones-potential.svg" alt="Plot of the Lennard-Jones potential" style="max-width: 75%;">
+  <figcaption class="caption">Plot of the Lennard-Jones Potential</figcaption>
+</figure>
 
 But once you have an intermolecular potential, how do you use it? In 1953, five
 scientists at the Los Alamos National Laboratory were the first to use Monte
@@ -115,11 +116,9 @@ simulate only a few hundred molecules in a box, but let molecules close to the
 box edges interact with those on the opposite edge. This is called a _periodic boundary
 condition_ and is best shown with a diagram:
 
-<figure> <img src="/images/periodic-boundary-conditions.svg" alt="Diagram
-showing a grid of the same two-dimensional box repeated in space. There are
-three molecules in the box, and two molecules at opposite edges of the box are
-shown as interacting with one another." style="max-width: 50%;" /> <figcaption
-class="caption"> Diagram of Periodic Boundary Conditions</figcaption>
+<figure>
+  <img src="/images/periodic-boundary-conditions.svg" alt="Diagram showing a grid of the same two-dimensional box repeated in space. There are three molecules in the box, and two molecules at opposite edges of the box are shown as interacting with one another." style="max-width: 50%;">
+  <figcaption class="caption">Diagram of Periodic Boundary Conditions</figcaption>
 </figure>
 
 So if the simulation box was 10 nm by 10 nm with a molecule at (0, 0) and a
