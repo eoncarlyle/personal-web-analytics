@@ -169,11 +169,11 @@ behind this, but because an implicit value can be defined in a different
 package, adding an import can change program behaviour in a non-obvious way by
 changing which argument is used for implicit parameters.
 
-One of the great benefits of functional programming is that it makes programs
-more legible by stressing immutability. The Cats Effect services my team
-maintains go much further by wrapping non-deterministic 
-
-By convention implicit values should be defined in dedicated packages, but 
+This is a rather unsettling language design decision because it makes a program
+less legible. Immutability, pure functions, and effect systems make it more
+obvious where state can change. Implicits muddy the water by making function
+behaviour dependent on surrounding function definitions in a way that compares
+unfavourably to React's `useContext`.
 
 
 ```jsx
