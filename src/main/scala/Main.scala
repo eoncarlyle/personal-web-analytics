@@ -172,7 +172,7 @@ object Main extends IOApp {
     _ <- Logger[IO].info(s"Deleting ${olderThanDayToDelete.size} S3 backups older than one day: ${olderThanDayToDelete}")
     _ <- IO.blocking(s3Client.deleteObjects(getDeleteObjectsRequest(backupBucket, olderThanDayToDelete))).whenA(!olderThanDayToDelete.isEmpty)
     _ <- Logger[IO].info(s"Deleting ${youngerThanDayToDelete.size} S3 backups younger than one day: ${youngerThanDayToDelete}")
-    _ <- IO.blocking(s3Client.deleteObjects(getDeleteObjectsRequest(backupBucket, youngerThanDayToDelete))).whenA(!olderThanDayToDelete.isEmpty)
+    _ <- IO.blocking(s3Client.deleteObjects(getDeleteObjectsRequest(backupBucket, youngerThanDayToDelete))).whenA(!youngerThanDayToDelete.isEmpty)
   } yield ()
 
   private def backup(appEnvironment: AppEnvironment, s3Client: S3Client, transactor: Transactor, backupBucket: String, dataDirectory: URI) = ((for {
