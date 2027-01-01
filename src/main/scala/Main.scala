@@ -189,7 +189,7 @@ object Main extends IOApp {
       PutObjectRequest.builder().bucket(backupBucket).key(backupName).build(),
       RequestBody.fromFile(Path.of(dataDirectory.resolve(backupName)))))
     _ <- Logger[IO].info("Backup succeeded")
-  } yield ()) >> IO.sleep(300.minutes)).foreverM
+  } yield ()) >> IO.sleep(10.minutes)).foreverM
 
   override def run(args: List[String]): IO[ExitCode] = {
 
